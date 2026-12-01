@@ -1,0 +1,2694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" sizes="60x60" href="fav.png">
+    <title>Panchess</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: #030712;
+            color: #f3f4f6;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .main-wrapper {
+            width: 100%;
+            max-width: 1020px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            padding: 16px;
+        }
+
+        .title-area {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 12px;
+        }
+
+        .title-logo {
+            width: 72px;
+            height: 72px;
+            object-fit: contain;
+            user-select: none;
+            -webkit-user-drag: none;
+            pointer-events: none;
+        }
+
+        .title-area h1 {
+            font-size: 44px;
+            font-weight: 900;
+            color: #0083c2;
+            letter-spacing: 0.05em;
+        }
+
+        #menu-container {
+            width: 100%;
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+            gap: 20px;
+            align-items: center;
+            opacity: 1;
+            transform: scale(1);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            margin-top: 10px;
+        }
+
+        #menu-container.hidden {
+            opacity: 0;
+            transform: scale(0.95);
+            pointer-events: none;
+            display: none !important;
+        }
+
+        .menu-btn {
+            width: 160px;
+            height: 160px;
+            background-color: #111827;
+            color: white;
+            border: 4px solid #0083c2;
+            border-radius: 28px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: border-color 0.2s, background-color 0.2s, transform 0.1s;
+        }
+
+        .menu-btn .menu-emoji {
+            font-size: 56px;
+            user-select: none;
+            -webkit-user-drag: none;
+            pointer-events: none;
+        }
+
+        .menu-btn .menu-text {
+            font-size: 15px;
+            font-weight: 700;
+            color: #f3f4f6;
+        }
+
+        .menu-btn:hover {
+            border-color: #009be6;
+            background-color: #1f2937;
+        }
+
+        .menu-btn:active {
+            transform: scale(0.95);
+        }
+
+        #deck-container {
+            width: 100%;
+            max-width: 1000px;
+            display: none;
+            flex-direction: column;
+            gap: 16px;
+            opacity: 0;
+            transform: scale(0.95);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        #deck-container.active {
+            display: flex;
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .deck-workspace {
+            display: flex;
+            flex-direction: row;
+            gap: 24px;
+            width: 100%;
+            align-items: flex-start;
+            justify-content: center;
+        }
+
+        .deck-left-column {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 520px;
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        .deck-color-toggle-row {
+            display: flex;
+            gap: 12px;
+            width: 100%;
+        }
+
+        .deck-col-btn {
+            flex: 1;
+            padding: 10px;
+            background-color: #111827;
+            border: 2px solid #334155;
+            border-radius: 12px;
+            color: white;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+
+        .deck-col-btn.selected {
+            border-color: #0083c2;
+            background-color: #0f172a;
+        }
+
+        .deck-board-area {
+            width: 520px;
+            height: 340px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background: transparent;
+            border: none;
+            padding: 0;
+            gap: 16px;
+        }
+
+        .deck-board-controls {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            transform: translateX(-50%);
+        }
+
+        .deck-reset-btn {
+            padding: 8px 18px;
+            background-color: #374151;
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .deck-reset-btn:hover {
+            background-color: #4b5563;
+        }
+
+        .deck-board-hint {
+            color: white;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .deck-row {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            height: 64px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid #334155;
+            background-color: #1e293b;
+        }
+
+        .deck-io-row {
+            display: flex;
+            gap: 12px;
+            width: 100%;
+            margin-top: auto;
+        }
+
+        .deck-io-btn {
+            flex: 1;
+            background-color: #374151;
+            color: white;
+            font-weight: 700;
+            font-size: 15px;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .deck-io-btn:hover {
+            background-color: #4b5563;
+        }
+
+        .deck-sidebar-column {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            width: 410px;
+            flex-shrink: 0;
+        }
+
+        .deck-sidebar {
+            width: 100%;
+            background-color: #111827;
+            border: 1px solid #1f2937;
+            border-radius: 16px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            height: 474px;
+        }
+
+        .deck-search {
+            width: 100%;
+            padding: 12px 14px;
+            background-color: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            color: white;
+            font-size: 15px;
+            outline: none;
+            flex-shrink: 0;
+        }
+
+        .deck-search:focus {
+            border-color: #0083c2;
+        }
+
+        .piece-palette {
+            display: grid;
+            grid-template-columns: repeat(3, 104px);
+            gap: 12px;
+            overflow-y: auto;
+            flex: 1;
+            padding-right: 4px;
+            justify-content: start;
+            align-content: flex-start;
+        }
+
+        .palette-item {
+            background-color: #1e293b;
+            border: 2px solid #334155;
+            border-radius: 14px;
+            width: 104px;
+            height: 104px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            cursor: grab;
+            flex-shrink: 0;
+            position: relative;
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+
+        .palette-item:hover {
+            border-color: #0083c2;
+            background-color: #26354a;
+        }
+
+        .palette-item.enabled {
+            border-color: #0083c2;
+            background-color: #075985;
+        }
+
+        .palette-item.toggle-piece {
+            cursor: pointer;
+        }
+
+        .palette-item:active {
+            cursor: grabbing;
+        }
+
+        .palette-class-badge {
+            position: absolute;
+            top: 6px;
+            right: 8px;
+            font-size: 16px;
+            font-weight: 900;
+            color: #38bdf8;
+            pointer-events: none;
+        }
+
+        .palette-item img {
+            width: 52px;
+            height: 52px;
+            object-fit: contain;
+            pointer-events: none;
+        }
+
+        .palette-item span {
+            font-size: 13px;
+            font-weight: 700;
+            color: #ffffff;
+            text-transform: capitalize;
+            pointer-events: none;
+            text-align: center;
+            width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            padding: 0 4px;
+        }
+
+        .toast-message {
+            position: fixed;
+            top: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            background-color: #0083c2;
+            color: white;
+            font-weight: 700;
+            font-size: 16px;
+            padding: 12px 24px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            z-index: 3000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .toast-message.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .toast-message.fade-out {
+            opacity: 0;
+            transform: translateX(-50%) translateY(-20px);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+
+        #color-picker-modal,
+        #piece-preview-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: rgba(3, 7, 18, 0.85);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        #piece-preview-modal {
+            --preview-board-width: min(520px, calc(100vw - 68px));
+        }
+
+        #color-picker-modal.active,
+        #piece-preview-modal.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        #piece-preview-modal .modal-card {
+            width: fit-content;
+            max-width: calc(100vw - 32px);
+            padding: 16px;
+            max-height: 94vh;
+            overflow-y: auto;
+        }
+
+        #piece-preview-modal .modal-action-row {
+            width: var(--preview-board-width);
+        }
+
+        .modal-card {
+            background-color: #111827;
+            border: 2px solid #1f2937;
+            padding: 32px;
+            border-radius: 28px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 440px;
+            max-width: 90vw;
+            text-align: center;
+            align-items: center;
+        }
+
+        .preview-board {
+            width: var(--preview-board-width);
+            height: auto;
+            max-width: none;
+            max-height: none;
+            aspect-ratio: 1;
+            transition: none;
+        }
+
+        .preview-board .piece-container {
+            cursor: default;
+        }
+
+        .modal-card h2 {
+            font-size: 24px;
+            color: #f3f4f6;
+            width: 100%;
+            text-align: center;
+        }
+
+        .modal-section-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #94a3b8;
+            width: 100%;
+            text-align: center;
+            margin-bottom: -10px;
+        }
+
+        .color-btns {
+            display: flex;
+            gap: 20px;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .color-choice-btn {
+            width: 90px;
+            height: 90px;
+            padding: 12px;
+            border-radius: 18px;
+            border: 3px solid #334155;
+            cursor: pointer;
+            background-color: #1e293b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: border-color 0.2s, background-color 0.2s, transform 0.1s;
+        }
+
+        .color-choice-btn img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            pointer-events: none;
+        }
+
+        .color-choice-btn.selected {
+            border-color: #0083c2;
+            background-color: #0f172a;
+        }
+
+        .color-choice-btn:active {
+            transform: scale(0.95);
+        }
+
+        .deck-choice-select {
+            width: 100%;
+            padding: 12px 14px;
+            background-color: #1e293b;
+            border: 2px solid #334155;
+            border-radius: 12px;
+            color: white;
+            font-size: 15px;
+            outline: none;
+            cursor: pointer;
+            text-align-last: center;
+        }
+
+        .deck-choice-select:focus {
+            border-color: #0083c2;
+        }
+
+        .modal-action-row {
+            display: flex;
+            gap: 14px;
+            width: 100%;
+            margin-top: 6px;
+        }
+
+        .modal-action-row button {
+            flex: 1;
+            padding: 14px;
+            border-radius: 14px;
+            border: none;
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .play-choice-btn {
+            background-color: #0083c2;
+            color: white;
+        }
+
+        .play-choice-btn:hover {
+            background-color: #009be6;
+        }
+
+        .back-choice-btn {
+            background-color: #374151;
+            color: white;
+        }
+
+        .back-choice-btn:hover {
+            background-color: #4b5563;
+        }
+
+        #game-container {
+            width: 520px;
+            max-width: 88vw;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            opacity: 0;
+            transform: scale(0.95);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        #game-container.active {
+            display: flex;
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .game-header {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: #111827;
+            border: 1px solid #1f2937;
+            padding: 12px 18px;
+            border-radius: 16px;
+        }
+
+        .game-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .back-to-menu-btn {
+            background-color: #374151;
+            color: white;
+            font-weight: 600;
+            font-size: 13px;
+            padding: 8px 14px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .back-to-menu-btn:hover {
+            background-color: #4b5563;
+        }
+
+        .place-fool-btn {
+            padding: 8px 14px;
+            background-color: #374151;
+            color: white;
+            font-weight: 600;
+            font-size: 13px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .place-fool-btn:hover {
+            background-color: #4b5563;
+        }
+
+        .place-fool-btn[hidden] {
+            display: none;
+        }
+
+        #turn-banner {
+            padding: 8px 14px;
+            font-weight: 700;
+            border-radius: 10px;
+            font-size: 13px;
+            background-color: #0083c2;
+            color: white;
+        }
+
+        #turn-banner.game-over {
+            background-color: #ef4444 !important;
+        }
+
+        .perspective-container {
+            perspective: 1200px;
+            width: 100%;
+        }
+
+        .board-flip {
+            width: 520px;
+            height: 520px;
+            max-width: 100%;
+            max-height: 88vw;
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            border: 4px solid #374151;
+            border-radius: 16px;
+            overflow: hidden;
+            background-color: #1e293b;
+            transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+
+        .board-flip.flipped {
+            transform: rotate(180deg);
+        }
+
+        .square {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .square.light {
+            background-color: #475569;
+        }
+
+        .square.dark {
+            background-color: #1e293b;
+        }
+
+        .move-dot {
+            width: 18px;
+            height: 18px;
+            background-color: rgba(0, 0, 0, 0.35);
+            border-radius: 50%;
+            position: absolute;
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        .capture-ring {
+            position: absolute;
+            width: 86%;
+            height: 86%;
+            border: 6px solid rgba(0, 0, 0, 0.35);
+            border-radius: 50%;
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        .piece-container {
+            width: 82%;
+            height: 82%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: grab;
+            z-index: 2;
+        }
+
+        .board-flip.flipped .piece-container {
+            transform: rotate(-180deg);
+        }
+
+        .piece-container:active {
+            cursor: grabbing;
+        }
+
+        .piece-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            pointer-events: none;
+        }
+
+        .invert-black {
+            filter: invert(1) hue-rotate(180deg);
+        }
+
+        @keyframes kingShake {
+            0% { transform: translate(0, 0); }
+            20% { transform: translate(-4px, 0); }
+            40% { transform: translate(4px, 0); }
+            60% { transform: translate(-4px, 0); }
+            80% { transform: translate(4px, 0); }
+            100% { transform: translate(0, 0); }
+        }
+
+        .king-shake {
+            animation: kingShake 0.3s ease-in-out infinite;
+        }
+
+        .board-flip.flipped .king-shake {
+            animation: kingShakeFlipped 0.3s ease-in-out infinite;
+        }
+
+        @keyframes kingShakeFlipped {
+            0% { transform: rotate(180deg) translate(0, 0); }
+            20% { transform: rotate(180deg) translate(-4px, 0); }
+            40% { transform: rotate(180deg) translate(4px, 0); }
+            60% { transform: rotate(180deg) translate(-4px, 0); }
+            80% { transform: rotate(180deg) translate(4px, 0); }
+            100% { transform: rotate(180deg) translate(0, 0); }
+        }
+
+        .king-mate {
+            transform: rotate(180deg);
+            transition: transform 0.2s ease-in;
+        }
+
+        .board-flip.flipped .king-mate {
+            transform: rotate(0deg);
+        }
+
+        #drag-ghost {
+            position: fixed;
+            width: 60px;
+            height: 60px;
+            pointer-events: none;
+            z-index: 1000;
+            display: none;
+            transform: translate(-50%, -50%);
+            object-fit: contain;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Audio Element for Piece Drop Sound -->
+    <audio id="place-sound" src="sounds/place.mp3" preload="auto"></audio>
+
+    <!-- Custom Drag Ghost Element -->
+    <img id="drag-ghost" alt="drag ghost" />
+
+    <!-- Options Modal -->
+    <div id="color-picker-modal">
+        <div class="modal-card">
+            <h2>Options</h2>
+            <div class="modal-section-label">Choose your color</div>
+            <div class="color-btns">
+                <button id="btn-col-white" class="color-choice-btn" onclick="selectColor('white')">
+                    <img src="pieces/king.png" alt="White King" />
+                </button>
+                <button id="btn-col-black" class="color-choice-btn" onclick="selectColor('black')">
+                    <img src="pieces/king.png" alt="Black King" class="invert-black" />
+                </button>
+            </div>
+            <div class="modal-section-label">Opponent's piece deck</div>
+            <select id="bot-deck-select" class="deck-choice-select">
+                <option value="default">Default</option>
+                <option value="custom">Custom</option>
+                <option value="random">Random</option>
+            </select>
+            <div class="modal-action-row">
+                <button class="play-choice-btn" onclick="confirmBotGame()">Play</button>
+                <button class="back-choice-btn" onclick="closeColorModal()">Back</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="piece-preview-modal" aria-hidden="true">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="piece-preview-title">
+            <h2 id="piece-preview-title">Piece moves</h2>
+            <div id="piece-preview-board" class="board-flip preview-board"></div>
+            <div class="modal-action-row">
+                <button class="back-choice-btn" type="button" onclick="closePiecePreview()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden file input for importing decks -->
+    <input type="file" id="import-file-input" style="display: none;" accept=".json,.txt" onchange="importDeckFromFile(event)" />
+
+    <div class="main-wrapper">
+        <div id="main-title-area" class="title-area">
+            <img src="logo.png" alt="Logo" class="title-logo" draggable="false">
+            <h1>Panchess</h1>
+        </div>
+
+        <!-- Main Menu Screen -->
+        <div id="menu-container">
+            <button class="menu-btn" onclick="startLocalPlay()">
+                <span class="menu-emoji" draggable="false">🖥️</span>
+                <span class="menu-text">Local Play</span>
+            </button>
+            <button class="menu-btn" onclick="openColorModal()">
+                <span class="menu-emoji" draggable="false">🤖</span>
+                <span class="menu-text">Play a Bot</span>
+            </button>
+            <button class="menu-btn" onclick="openDeckBuilder()">
+                <span class="menu-emoji" draggable="false">♟️</span>
+                <span class="menu-text">Piece Deck</span>
+            </button>
+        </div>
+
+        <!-- Piece Deck Builder Screen -->
+        <div id="deck-container">
+            <div class="deck-workspace">
+                <div class="deck-left-column">
+                    <div class="deck-color-toggle-row">
+                        <button id="deck-btn-white" class="deck-col-btn selected" onclick="setDeckEditingColor('white')">White Deck</button>
+                        <button id="deck-btn-black" class="deck-col-btn" onclick="setDeckEditingColor('black')">Black Deck</button>
+                    </div>
+                    <div id="deck-board" class="deck-board-area"></div>
+                    <div class="deck-board-controls">
+                        <button class="deck-reset-btn" type="button" onclick="resetCurrentDeck()">Reset</button>
+                        <span class="deck-board-hint">Right-click to remove a piece</span>
+                    </div>
+                </div>
+                <div class="deck-sidebar-column">
+                    <div class="deck-sidebar">
+                        <input type="text" id="piece-search" class="deck-search" placeholder="Search pieces... (right-click to view moves)" oninput="filterPalette(this.value)" />
+                        <div id="piece-palette" class="piece-palette"></div>
+                        <!-- Import, Export, and Save on the exact same row -->
+                        <div class="deck-io-row">
+                            <button class="deck-io-btn" onclick="exportDeck()">Export</button>
+                            <button class="deck-io-btn" onclick="triggerImportDeck()">Import</button>
+                            <button class="deck-io-btn" onclick="returnToMenuFromDeck()">Save</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- In-Game Screen -->
+        <div id="game-container">
+            <div class="game-header">
+                <div class="game-header-actions">
+                    <button class="back-to-menu-btn" onclick="returnToMenu()">← Back</button>
+                    <button id="place-fool-btn" class="place-fool-btn" type="button" onclick="placeFool()" hidden>Place Fool</button>
+                </div>
+                <div id="turn-banner">White's Turn</div>
+            </div>
+
+            <div class="perspective-container">
+                <div id="board-container" class="board-flip"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const pieceRegistry = [
+            { id: 'pawn', name: 'Pawn', betza: 'fW', promo: 'Queen', class: 1, max: 8 },
+            { id: 'knight', name: 'Knight', betza: 'N', promo: '', class: 2, max: 6 },
+            { id: 'bishop', name: 'Bishop', betza: 'B', promo: '', class: 2, max: 6 },
+            { id: 'rook', name: 'Rook', betza: 'R', promo: '', class: 2, max: 6 },
+            { id: 'archbishop', name: 'Archbishop', betza: 'BN', promo: '', class: 2, max: 6 },
+            { id: 'grasshopper', name: 'Grasshopper', betza: 'gQ', promo: '', class: 2, max: 6 },
+            { id: 'queen', name: 'Queen', betza: 'Q', promo: '', class: 3, max: 1 },
+            { id: 'amazon', name: 'Amazon', betza: 'QN', promo: '', class: 3, max: 1 },
+            { id: 'king', name: 'King', betza: 'K', promo: '', class: 4, max: 1 },
+            { id: 'wazir', name: 'Wazir', betza: 'W', promo: '', class: 1, max: 8 },
+            { id: 'ferz', name: 'Ferz', betza: 'F', promo: '', class: 1, max: 8 },
+            { id: 'boat', name: 'Boat', betza: 't[FvR]', promo: '', class: 2, max: 6 },
+            { id: 'centaur', name: 'Centaur', betza: 'KN', promo: '', class: 2, max: 6 },
+            { id: 'champion', name: 'Champion', betza: 'WAD', promo: '', class: 2, max: 6 },
+            { id: 'checkersman', name: 'Checkers Man', betza: 'mfF[cl]fF', promo: 'Checkers King', class: 1, max: 8 },
+            { id: 'checkersking', name: 'Checkers King', betza: 'mF[cl]F', promo: '', class: 5, max: 12 },
+            { id: 'shortrook', name: 'Short Rook', betza: 'W4', promo: '', class: 2, max: 6 },
+            { id: 'dragon', name: 'Dragon', betza: '+NfW', promo: '', class: 2, max: 6 },
+            { id: 'brawn', name: 'Brawn', betza: '+fW?', promo: 'Queen', class: 1, max: 8 },
+            { id: 'chancellor', name: 'Chancellor', betza: 'RN', promo: '', class: 2, max: 6 },
+            { id: 'berolinapawn', name: 'Berolina Pawn', betza: '+mfFcfW', promo: 'Queen', class: 1, max: 8 },
+            { id: 'alfil', name: 'Alfil', betza: 'A', promo: '', class: 2, max: 6 },
+            { id: 'camel', name: 'Camel', betza: 'C', promo: '', class: 2, max: 6 },
+            { id: 'dabbaba', name: 'Dabbaba', betza: 'D', promo: '', class: 2, max: 6 },
+            { id: 'fool', name: 'Fool', betza: '\\', promo: '', class: 6, max: 1 },
+            { id: 'wizard', name: 'Wizard', betza: 'FC', promo: '', class: 2, max: 6 },
+            { id: 'zebra', name: 'Zebra', betza: 'Z', promo: '', class: 2, max: 6 },
+            { id: 'nightrider', name: 'Nightrider', betza: 'NN', promo: '', class: 2, max: 6 },
+            { id: 'royalqueen', name: 'Royal Queen', betza: 'Q', promo: '', class: 4, max: 1 },
+            { id: 'princess', name: 'Princess', betza: 'BN', promo: '', class: 2, max: 6 },
+            { id: 'unicorn', name: 'Unicorn', betza: 'BNN', promo: '', class: 3, max: 6 },
+            { id: 'elephant', name: 'Elephant', betza: 'FA', promo: '', class: 2, max: 6 },
+            { id: 'commoner', name: 'Commoner', betza: 'K', promo: '', class: 2, max: 6 },
+            { id: 'mann', name: 'Mann', betza: 'K', promo: '', class: 2, max: 6 },
+            { id: 'giraffe', name: 'Giraffe', betza: 'Z', promo: '', class: 2, max: 6 },
+            { id: 'centaur', name: 'Centaur', betza: 'KN', promo: '', class: 2, max: 6 },
+        ];
+
+        let standardStartingRows = [
+            ['pawn', 'pawn', 'pawn', 'pawn', 'pawn', 'pawn', 'pawn', 'pawn'],
+            ['rook', 'knight', 'bishop', 'queen', 'king', 'bishop', 'knight', 'rook']
+        ];
+
+        let customDecks = {
+            white: JSON.parse(JSON.stringify(standardStartingRows)),
+            black: JSON.parse(JSON.stringify(standardStartingRows))
+        };
+        let foolEnabled = { white: false, black: false };
+
+        let editingDeckColor = 'white';
+
+        let initialBoard = [
+            ['b_rook', 'b_knight', 'b_bishop', 'b_queen', 'b_king', 'b_bishop', 'b_knight', 'b_rook'],
+            ['b_pawn', 'b_pawn', 'b_pawn', 'b_pawn', 'b_pawn', 'b_pawn', 'b_pawn', 'b_pawn'],
+            ['', '', '', '', '', '', '', ''],
+            ['', '', '', '', '', '', '', ''],
+            ['', '', '', '', '', '', '', ''],
+            ['', '', '', '', '', '', '', ''],
+            [...customDecks.white[0]],
+            [...customDecks.white[1]]
+        ];
+
+        let boardState = JSON.parse(JSON.stringify(initialBoard));
+        let pieceHasMoved = Array.from({ length: 8 }, () => Array(8).fill(false));
+        let timeTravelers = [];
+        let lastVacatedSquares = { white: null, black: null };
+        let lastMovedPieceType = { white: null, black: null };
+        let foolUsed = { white: false, black: false };
+        let gameMoveNumber = 1;
+        let botFoolPlacementMove = null;
+        let isWhiteTurn = true;
+        let isFlipped = false;
+        let draggedPiece = null;
+        let gameOver = false;
+        let fullMoveClock = 0;
+
+        let gameMode = 'local';
+        let selectedColor = 'white';
+        let playerColor = 'white';
+        let botColor = 'black';
+        let botDeckChoice = 'default';
+
+        let castlingRights = { w: { kingSide: true, queenSide: true }, b: { kingSide: true, queenSide: true } };
+        let enPassantTarget = null;
+
+        let activeToastTimer = null;
+        let activeFadeTimer = null;
+
+        const boardEl = document.getElementById('board-container');
+        const ghostEl = document.getElementById('drag-ghost');
+        const menuEl = document.getElementById('menu-container');
+        const gameEl = document.getElementById('game-container');
+        const deckEl = document.getElementById('deck-container');
+        const modalEl = document.getElementById('color-picker-modal');
+        const placeSound = document.getElementById('place-sound');
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const searchInput = document.getElementById('piece-search');
+            if (searchInput) {
+                searchInput.value = '';
+            }
+            document.getElementById('bot-deck-select').value = 'default';
+            botDeckChoice = 'default';
+            document.getElementById('piece-preview-modal').addEventListener('click', (event) => {
+                if (event.target.id === 'piece-preview-modal') closePiecePreview();
+            });
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') closePiecePreview();
+            });
+            renderPalette(pieceRegistry);
+        });
+
+        function playPlaceSound() {
+            if (placeSound) {
+                placeSound.currentTime = 0;
+                placeSound.play().catch(() => {});
+            }
+        }
+
+        function showToast(text) {
+            let toast = document.getElementById('floating-toast');
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.id = 'floating-toast';
+                toast.className = 'toast-message';
+                document.body.appendChild(toast);
+            }
+
+            if (activeToastTimer) clearTimeout(activeToastTimer);
+            if (activeFadeTimer) clearTimeout(activeFadeTimer);
+
+            toast.innerText = text;
+            toast.classList.remove('fade-out');
+            toast.classList.add('show');
+
+            activeToastTimer = setTimeout(() => {
+                toast.classList.add('fade-out');
+                activeFadeTimer = setTimeout(() => {
+                    toast.classList.remove('show', 'fade-out');
+                }, 800);
+            }, 2000);
+        }
+
+        function openColorModal() {
+            selectedColor = 'white';
+            updateColorButtonStyles();
+            modalEl.classList.add('active');
+        }
+
+        function closeColorModal() {
+            modalEl.classList.remove('active');
+        }
+
+        function selectColor(color) {
+            selectedColor = color;
+            updateColorButtonStyles();
+        }
+
+        function updateColorButtonStyles() {
+            const wBtn = document.getElementById('btn-col-white');
+            const bBtn = document.getElementById('btn-col-black');
+            if (selectedColor === 'white') {
+                wBtn.classList.add('selected');
+                bBtn.classList.remove('selected');
+            } else {
+                bBtn.classList.add('selected');
+                wBtn.classList.remove('selected');
+            }
+        }
+
+        function confirmBotGame() {
+            botDeckChoice = document.getElementById('bot-deck-select').value;
+            closeColorModal();
+            startBotGame(selectedColor);
+        }
+
+        function setDeckEditingColor(color) {
+            editingDeckColor = color;
+            const wBtn = document.getElementById('deck-btn-white');
+            const bBtn = document.getElementById('deck-btn-black');
+            if (color === 'white') {
+                wBtn.classList.add('selected');
+                bBtn.classList.remove('selected');
+            } else {
+                bBtn.classList.add('selected');
+                wBtn.classList.remove('selected');
+            }
+            renderDeckBoard();
+            renderPalette(pieceRegistry);
+        }
+
+        function resetCurrentDeck() {
+            customDecks[editingDeckColor] = JSON.parse(JSON.stringify(standardStartingRows));
+            foolEnabled[editingDeckColor] = false;
+            renderDeckBoard();
+            renderPalette(pieceRegistry);
+        }
+
+        function openDeckBuilder() {
+            menuEl.classList.add('hidden');
+            deckEl.classList.add('active');
+            setDeckEditingColor('white');
+        }
+
+        function exportDeck() {
+            const saveData = {
+                ...customDecks,
+                foolEnabled: { ...foolEnabled }
+            };
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(saveData, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", "panchess_decks.json");
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        function triggerImportDeck() {
+            document.getElementById('import-file-input').click();
+        }
+
+        function importDeckFromFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed && parsed.white && parsed.black) {
+                        customDecks.white = parsed.white;
+                        customDecks.black = parsed.black;
+                        foolEnabled = {
+                            white: Boolean(parsed.foolEnabled && parsed.foolEnabled.white === true),
+                            black: Boolean(parsed.foolEnabled && parsed.foolEnabled.black === true)
+                        };
+                        renderDeckBoard();
+                        filterPalette(document.getElementById('piece-search').value);
+                        showToast("Decks imported successfully!");
+                    } else {
+                        showToast("Invalid deck file format!");
+                    }
+                } catch (err) {
+                    showToast("Failed to parse deck file!");
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function returnToMenuFromDeck() {
+            for (const col of ['white', 'black']) {
+                let kingCount = 0;
+                for (let c = 0; c < 8; c++) {
+                    const pieceId = customDecks[col][1][c];
+                    if (pieceId) {
+                        const meta = pieceRegistry.find(p => p.id === pieceId);
+                        if (meta && meta.class === 4) {
+                            kingCount++;
+                        }
+                    }
+                }
+
+                if (kingCount === 0) {
+                    showToast(`There must be a Royal on the board in the ${col} deck!`);
+                    return;
+                }
+                if (kingCount > 1) {
+                    showToast(`There can only be one Royal in the ${col} deck!`);
+                    return;
+                }
+            }
+
+            const searchInput = document.getElementById('piece-search');
+            if (searchInput) {
+                searchInput.value = '';
+                filterPalette('');
+            }
+
+            deckEl.classList.remove('active');
+            menuEl.classList.remove('hidden');
+        }
+
+        function canPlacePiece(pieceId, targetRow, targetCol) {
+            const meta = pieceRegistry.find(p => p.id === pieceId);
+            if (!meta) return false;
+
+            if (meta.class === 5) {
+                showToast("This piece can't go here!");
+                return false;
+            }
+
+            if (meta.class === 1 && targetRow !== 0) {
+                showToast("This piece can't go here!");
+                return false;
+            }
+            if ((meta.class === 2 || meta.class === 3 || meta.class === 4) && targetRow !== 1) {
+                showToast("This piece can't go here!");
+                return false;
+            }
+
+            let typeCount = 0;
+            let leaderCount = 0;
+            let kingCount = 0;
+            let currentDeck = customDecks[editingDeckColor];
+
+            for (let r = 0; r < 2; r++) {
+                for (let c = 0; c < 8; c++) {
+                    if (r === targetRow && c === targetCol) continue;
+                    const existingId = currentDeck[r][c];
+                    if (existingId) {
+                        if (existingId === pieceId) typeCount++;
+                        const em = pieceRegistry.find(p => p.id === existingId);
+                        if (em) {
+                            if (em.class === 3) leaderCount++;
+                            if (em.class === 4) kingCount++;
+                        }
+                    }
+                }
+            }
+
+            if (typeCount >= meta.max) {
+                showToast("That's too strong!");
+                return false;
+            }
+
+            if (meta.class === 3 && leaderCount >= 1) {
+                showToast("That's too strong!");
+                return false;
+            }
+
+            if (meta.class === 4 && kingCount >= 1) {
+                showToast("There can only be one Royal!");
+                return false;
+            }
+
+            return true;
+        }
+
+        function renderDeckBoard() {
+            const deckBoardEl = document.getElementById('deck-board');
+            deckBoardEl.innerHTML = '';
+            let currentDeck = customDecks[editingDeckColor];
+            
+            for (let r = 0; r < 2; r++) {
+                const rowEl = document.createElement('div');
+                rowEl.className = 'deck-row';
+                
+                for (let c = 0; c < 8; c++) {
+                    const isDark = (r + c) % 2 === 1;
+                    const sq = document.createElement('div');
+                    sq.className = `square ${isDark ? 'dark' : 'light'}`;
+                    
+                    sq.addEventListener('dragover', (e) => e.preventDefault());
+                    sq.addEventListener('drop', (e) => {
+                        e.preventDefault();
+                        const palettePieceId = e.dataTransfer.getData('text/plain');
+                        
+                        if (canPlacePiece(palettePieceId, r, c)) {
+                            currentDeck[r][c] = palettePieceId;
+                            renderDeckBoard();
+                        }
+                    });
+
+                    sq.addEventListener('contextmenu', (e) => {
+                        e.preventDefault();
+                        currentDeck[r][c] = '';
+                        renderDeckBoard();
+                    });
+
+                    const piece = currentDeck[r][c];
+                    if (piece) {
+                        const pieceEl = document.createElement('div');
+                        pieceEl.className = 'piece-container';
+                        const img = document.createElement('img');
+                        img.src = `pieces/${piece}.png`;
+                        img.onerror = () => { img.src = 'pieces/pawn.png'; };
+                        img.alt = piece;
+                        if (editingDeckColor === 'black') {
+                            img.classList.add('invert-black');
+                        }
+                        pieceEl.appendChild(img);
+                        sq.appendChild(pieceEl);
+                    }
+
+                    rowEl.appendChild(sq);
+                }
+                deckBoardEl.appendChild(rowEl);
+            }
+        }
+
+        function renderPalette(pieces) {
+            const paletteEl = document.getElementById('piece-palette');
+            paletteEl.innerHTML = '';
+            pieces.forEach(p => {
+                const item = document.createElement('div');
+                item.className = 'palette-item';
+                item.dataset.id = p.id;
+                if (p.class === 6) {
+                    item.classList.add('toggle-piece');
+                    if (foolEnabled[editingDeckColor]) item.classList.add('enabled');
+                    item.addEventListener('click', () => {
+                        foolEnabled[editingDeckColor] = !foolEnabled[editingDeckColor];
+                        renderPalette(pieces);
+                    });
+                }
+                item.addEventListener('contextmenu', (event) => {
+                    event.preventDefault();
+                    openPiecePreview(p);
+                });
+                
+                if (p.class !== 5 && p.class !== 6) {
+                    item.draggable = true;
+                    item.addEventListener('dragstart', (e) => {
+                        e.dataTransfer.setData('text/plain', p.id);
+                    });
+                } else if (p.class === 5) {
+                    item.style.opacity = '0.7';
+                    item.title = 'Promotion Only';
+                }
+
+                const badge = document.createElement('div');
+                badge.className = 'palette-class-badge';
+                badge.innerText = p.class;
+
+                const img = document.createElement('img');
+                img.src = `pieces/${p.id}.png`;
+                img.onerror = () => { img.src = 'pieces/pawn.png'; };
+                img.alt = p.name;
+                if (editingDeckColor === 'black') {
+                    img.classList.add('invert-black');
+                }
+                
+                const label = document.createElement('span');
+                label.innerText = p.name;
+
+                item.appendChild(badge);
+                item.appendChild(img);
+                item.appendChild(label);
+                paletteEl.appendChild(item);
+            });
+        }
+
+        function filterPalette(query) {
+            const filtered = pieceRegistry.filter(p => p.name.toLowerCase().includes(query.toLowerCase()));
+            renderPalette(filtered);
+        }
+
+        function getPromotionPiece(piece) {
+            const type = piece.startsWith('b_') ? piece.slice(2) : piece;
+            const pieceEntry = pieceRegistry.find(p => p.id === type);
+            if (!pieceEntry || !pieceEntry.promo) return null;
+
+            return pieceRegistry.find(p => p.name.toLowerCase() === pieceEntry.promo.toLowerCase()) ||
+                pieceRegistry.find(p => p.id.toLowerCase() === pieceEntry.promo.toLowerCase()) ||
+                null;
+        }
+
+        function isRoyalPiece(piece) {
+            if (!piece) return false;
+            const type = piece.startsWith('b_') ? piece.slice(2) : piece;
+            const pieceEntry = pieceRegistry.find(p => p.id === type);
+            return Boolean(pieceEntry && pieceEntry.class === 4);
+        }
+
+        function hasEnPassantAbility(piece) {
+            const type = piece.startsWith('b_') ? piece.slice(2) : piece;
+            if (type === 'pawn') return true;
+            const pieceEntry = pieceRegistry.find(p => p.id === type);
+            return Boolean(pieceEntry && pieceEntry.betza.startsWith('+'));
+        }
+
+        function getFoolMovementType(piece) {
+            const isBlack = piece.startsWith('b_');
+            const opponentColor = isBlack ? 'white' : 'black';
+            const lastType = lastMovedPieceType[opponentColor];
+            return lastType && lastType.startsWith('b_') ? lastType.slice(2) : lastType;
+        }
+
+        function getPieceMovementType(piece) {
+            const type = piece.startsWith('b_') ? piece.slice(2) : piece;
+            return type === 'fool' ? getFoolMovementType(piece) : type;
+        }
+
+        function hasTimeTravelAbility(piece) {
+            const type = piece.startsWith('b_') ? piece.slice(2) : piece;
+            const pieceEntry = pieceRegistry.find(p => p.id === type);
+            return Boolean(pieceEntry && pieceEntry.betza.endsWith('?'));
+        }
+
+        function getTimeTravelDistance(fromR, fromC, toR, toC) {
+            return Math.max(Math.abs(toR - fromR), Math.abs(toC - fromC));
+        }
+
+        function applyDueTimeTravelers(board) {
+            for (const traveler of timeTravelers) {
+                if (traveler.turnsRemaining > 1) continue;
+
+                const targetPiece = board[traveler.r][traveler.c];
+                if (isRoyalPiece(targetPiece) &&
+                    (targetPiece.startsWith('b_') === traveler.piece.startsWith('b_') ||
+                        countFriendlyPieces(targetPiece.startsWith('b_'), board) > 1)) {
+                    continue;
+                }
+
+                board[traveler.r][traveler.c] = traveler.piece;
+            }
+        }
+
+        function advanceTimeTravelers() {
+            const waiting = [];
+            let capturedPiece = false;
+
+            for (const traveler of timeTravelers) {
+                traveler.turnsRemaining--;
+                if (traveler.turnsRemaining > 0) {
+                    waiting.push(traveler);
+                    continue;
+                }
+
+                const targetPiece = boardState[traveler.r][traveler.c];
+                if (isRoyalPiece(targetPiece) &&
+                    (targetPiece.startsWith('b_') === traveler.piece.startsWith('b_') ||
+                        countFriendlyPieces(targetPiece.startsWith('b_'), boardState) > 1)) {
+                    traveler.turnsRemaining = 0;
+                    waiting.push(traveler);
+                    continue;
+                }
+
+                if (targetPiece) {
+                    capturedPiece = true;
+                    if (isRoyalPiece(targetPiece)) {
+                        boardState[traveler.r][traveler.c] = traveler.piece;
+                        pieceHasMoved[traveler.r][traveler.c] = true;
+                        timeTravelers = waiting;
+                        gameOver = true;
+                        updateBanner(`${traveler.piece.startsWith('b_') ? 'Black' : 'White'} wins by capturing the bared Royal!`, true);
+                        return { capturedPiece, kingCaptured: true };
+                    }
+                }
+
+                boardState[traveler.r][traveler.c] = traveler.piece;
+                pieceHasMoved[traveler.r][traveler.c] = true;
+            }
+
+            timeTravelers = waiting;
+            return { capturedPiece, kingCaptured: false };
+        }
+
+        function canDoubleStep(piece, fromR, toR, fromC, toC, movedBoard = pieceHasMoved) {
+            const isBlack = piece.startsWith('b_');
+            const type = isBlack ? piece.slice(2) : piece;
+            const pieceEntry = pieceRegistry.find(p => p.id === type);
+            const isPawn = type === 'pawn';
+            const isPlusPiece = pieceEntry && pieceEntry.betza.startsWith('+');
+            const isBerolinaPawn = type === 'berolinapawn';
+            const isFrontRowPiece = isPawn || (pieceEntry && pieceEntry.class === 1);
+            const startRow = isFrontRowPiece
+                ? (isBlack ? 1 : 6)
+                : (isBlack ? 0 : 7);
+            const direction = isBlack ? 1 : -1;
+            const validDestination = isBerolinaPawn
+                ? toR - fromR === direction * 2 && Math.abs(toC - fromC) === 2
+                : toR - fromR === direction * 2 && fromC === toC;
+
+            return (isPawn || isPlusPiece) &&
+                fromR === startRow &&
+                validDestination &&
+                !movedBoard[fromR][fromC];
+        }
+
+        function getEnPassantCapture(piece, fromR, fromC, toR, toC, board, allowEnPassant) {
+            if (!allowEnPassant || !enPassantTarget ||
+                !hasEnPassantAbility(piece) ||
+                toR !== enPassantTarget.r || toC !== enPassantTarget.c ||
+                board[toR][toC] !== '' ||
+                fromR !== enPassantTarget.pieceR ||
+                Math.abs(fromC - enPassantTarget.pieceC) !== 1) return null;
+
+            const capturedPiece = board[enPassantTarget.pieceR][enPassantTarget.pieceC];
+            if (!capturedPiece ||
+                capturedPiece !== enPassantTarget.piece ||
+                capturedPiece.startsWith('b_') === piece.startsWith('b_') ||
+                !hasEnPassantAbility(capturedPiece)) return null;
+
+            if (['pawn', 'brawn'].includes(piece.replace('b_', ''))) {
+                const direction = piece.startsWith('b_') ? 1 : -1;
+                if (toR - fromR !== direction) return null;
+            }
+
+            return { r: enPassantTarget.pieceR, c: enPassantTarget.pieceC };
+        }
+
+        function openPiecePreview(pieceEntry) {
+            const isBlack = editingDeckColor === 'black';
+            const piece = isBlack ? `b_${pieceEntry.id}` : pieceEntry.id;
+            const opponentPiece = isBlack ? 'pawn' : 'b_pawn';
+            const centerR = 3;
+            const centerC = 3;
+            const previewBoard = Array.from({ length: 8 }, () => Array(8).fill(''));
+            previewBoard[centerR][centerC] = piece;
+            if (pieceEntry.id === 'grasshopper') {
+                previewBoard[centerR + 2][centerC] = opponentPiece;
+            }
+
+            const previewEl = document.getElementById('piece-preview-board');
+            previewEl.innerHTML = '';
+            document.getElementById('piece-preview-title').innerText = `${pieceEntry.name} moves`;
+
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const square = document.createElement('div');
+                    square.className = `square ${(r + c) % 2 === 1 ? 'dark' : 'light'}`;
+
+                    if (r === centerR && c === centerC) {
+                        const pieceEl = document.createElement('div');
+                        pieceEl.className = 'piece-container';
+                        const img = document.createElement('img');
+                        img.src = `pieces/${pieceEntry.id}.png`;
+                        img.onerror = () => { img.src = 'pieces/pawn.png'; };
+                        img.alt = pieceEntry.name;
+                        if (isBlack) img.classList.add('invert-black');
+                        pieceEl.appendChild(img);
+                        square.appendChild(pieceEl);
+                    } else if (previewBoard[r][c]) {
+                        const blockerEl = document.createElement('div');
+                        blockerEl.className = 'piece-container';
+                        const blockerImg = document.createElement('img');
+                        const blockerName = previewBoard[r][c].replace('b_', '');
+                        blockerImg.src = `pieces/${blockerName}.png`;
+                        blockerImg.onerror = () => { blockerImg.src = 'pieces/pawn.png'; };
+                        blockerImg.alt = blockerName;
+                        if (previewBoard[r][c].startsWith('b_')) blockerImg.classList.add('invert-black');
+                        blockerEl.appendChild(blockerImg);
+                        square.appendChild(blockerEl);
+                    }
+
+                    previewEl.appendChild(square);
+                }
+            }
+
+            showMoveIndicators(centerR, centerC, previewBoard, previewEl, false, false, opponentPiece);
+
+            const modal = document.getElementById('piece-preview-modal');
+            modal.setAttribute('aria-hidden', 'false');
+            modal.classList.add('active');
+        }
+
+        function closePiecePreview() {
+            const modal = document.getElementById('piece-preview-modal');
+            modal.setAttribute('aria-hidden', 'true');
+            modal.classList.remove('active');
+        }
+
+        function generateRandomDeck() {
+            const row0 = Array(8).fill('');
+            const row1 = Array(8).fill('');
+            const pieceCounts = new Map();
+            const leaderLimitReached = () => pieceRegistry.some(piece =>
+                piece.class === 3 && (pieceCounts.get(piece.id) || 0) > 0
+            );
+            const kingLimitReached = () => pieceRegistry.some(piece =>
+                piece.class === 4 && (pieceCounts.get(piece.id) || 0) > 0
+            );
+            const selectPiece = isEligible => {
+                const candidates = pieceRegistry.filter(piece =>
+                    isEligible(piece) &&
+                    piece.max > (pieceCounts.get(piece.id) || 0) &&
+                    (piece.class !== 3 || !leaderLimitReached()) &&
+                    (piece.class !== 4 || !kingLimitReached())
+                );
+                if (candidates.length === 0) {
+                    throw new Error('No available pieces in the registry for the random deck.');
+                }
+
+                const selected = candidates[Math.floor(Math.random() * candidates.length)];
+                pieceCounts.set(selected.id, (pieceCounts.get(selected.id) || 0) + 1);
+                return selected.id;
+            };
+
+            const kingCol = Math.floor(Math.random() * row1.length);
+            row1[kingCol] = selectPiece(piece => piece.class === 4);
+
+            for (let c = 0; c < row0.length; c++) {
+                row0[c] = selectPiece(piece => piece.class === 1);
+                if (c < row1.length && row1[c] === '') {
+                    row1[c] = selectPiece(piece => piece.class !== 1 && piece.class !== 5);
+                }
+            }
+
+            return [row0, row1];
+        }
+
+        function setupNewGame() {
+            const getDeckRows = color => {
+                if (gameMode === 'bot' && color === botColor) {
+                    if (botDeckChoice === 'random') return generateRandomDeck();
+                    if (botDeckChoice === 'default') {
+                        return standardStartingRows.map(row => [...row]);
+                    }
+                }
+                return customDecks[color].map(row => [...row]);
+            };
+            const [whiteDeckRow0, whiteDeckRow1] = getDeckRows('white');
+            const [blackDeckRow0, blackDeckRow1] = getDeckRows('black');
+
+            initialBoard[6] = whiteDeckRow0;
+            initialBoard[7] = whiteDeckRow1;
+            initialBoard[0] = blackDeckRow1.map(p => p ? 'b_' + p : '');
+            initialBoard[1] = blackDeckRow0.map(p => p ? 'b_' + p : '');
+
+            boardState = JSON.parse(JSON.stringify(initialBoard));
+            pieceHasMoved = Array.from({ length: 8 }, () => Array(8).fill(false));
+            timeTravelers = [];
+            lastVacatedSquares = { white: null, black: null };
+            lastMovedPieceType = { white: null, black: null };
+            foolUsed = { white: false, black: false };
+            gameMoveNumber = 1;
+            botFoolPlacementMove = gameMode === 'bot' && foolEnabled[botColor]
+                ? Math.floor(Math.random() * 20) + 1
+                : null;
+            isWhiteTurn = true;
+            draggedPiece = null;
+            gameOver = false;
+            fullMoveClock = 0;
+            castlingRights = { w: { kingSide: true, queenSide: true }, b: { kingSide: true, queenSide: true } };
+            enPassantTarget = null;
+            
+            if (gameMode === 'bot' && playerColor === 'black') {
+                isFlipped = true;
+                boardEl.classList.add('flipped');
+            } else {
+                isFlipped = false;
+                boardEl.classList.remove('flipped');
+            }
+
+            updateBanner("White's Turn", false);
+            renderBoard();
+        }
+
+        function startLocalPlay() {
+            gameMode = 'local';
+            playerColor = 'white';
+            botColor = 'black';
+            isFlipped = false;
+            boardEl.classList.remove('flipped');
+            transitionToGame();
+        }
+
+        function startBotGame(chosenColor) {
+            gameMode = 'bot';
+            playerColor = chosenColor;
+            botColor = (chosenColor === 'white') ? 'black' : 'white';
+            
+            transitionToGame();
+
+            if (botColor === 'white' && isWhiteTurn && !gameOver) {
+                setTimeout(makeBotMove, 400);
+            }
+        }
+
+        function transitionToGame() {
+            setupNewGame();
+            menuEl.classList.add('hidden');
+            gameEl.classList.add('active');
+        }
+
+        function returnToMenu() {
+            gameEl.classList.remove('active');
+            menuEl.classList.remove('hidden');
+        }
+
+        function updateBanner(text, isOver = false) {
+            const banner = document.getElementById('turn-banner');
+            banner.innerText = text;
+            banner.className = '';
+            if (isOver) {
+                banner.classList.add('game-over');
+            }
+            updateFoolButton();
+        }
+
+        function updateFoolButton() {
+            const button = document.getElementById('place-fool-btn');
+            if (!button) return;
+            const isBlackTurn = !isWhiteTurn;
+            const color = isBlackTurn ? 'black' : 'white';
+            const botTurn = gameMode === 'bot' && color === botColor;
+            button.hidden = gameOver || gameMoveNumber > 20 || !foolEnabled[color] ||
+                foolUsed[color] || botTurn;
+        }
+
+        function renderBoard() {
+            boardEl.innerHTML = '';
+            const nextIsBlack = !isWhiteTurn;
+            const inCheck = !gameOver && isKingInCheck(nextIsBlack, boardState);
+
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const isDark = (r + c) % 2 === 1;
+                    const sq = document.createElement('div');
+                    sq.className = `square ${isDark ? 'dark' : 'light'}`;
+                    sq.dataset.row = r;
+                    sq.dataset.col = c;
+
+                    sq.addEventListener('dragover', (e) => {
+                        e.preventDefault();
+                        if (ghostEl.style.display === 'block') {
+                            ghostEl.style.left = `${e.clientX}px`;
+                            ghostEl.style.top = `${e.clientY}px`;
+                        }
+                    });
+                    sq.addEventListener('drop', (e) => handleDrop(r, c));
+
+                    const piece = boardState[r][c];
+                    if (piece) {
+                        const isBlackPiece = piece.startsWith('b_');
+                        const baseName = isBlackPiece ? piece.replace('b_', '') : piece;
+                        
+                        const pieceEl = document.createElement('div');
+                        pieceEl.className = 'piece-container';
+
+                        if (isRoyalPiece(piece)) {
+                            const isKingBlack = isBlackPiece;
+                            if (gameOver) {
+                                const bannerText = document.getElementById('turn-banner').innerText;
+                                const isDraw = bannerText.includes("Draw");
+                                
+                                if (!isDraw && isKingBlack === nextIsBlack) {
+                                    pieceEl.classList.add('king-mate');
+                                }
+                            } else if (inCheck && (isKingBlack === nextIsBlack)) {
+                                pieceEl.classList.add('king-shake');
+                            }
+                        }
+                        
+                        let canDrag = false;
+                        if (!gameOver) {
+                            const currentTurnIsBlack = !isWhiteTurn;
+                            const pieceIsBlack = isBlackPiece;
+                            if (currentTurnIsBlack === pieceIsBlack) {
+                                if (gameMode === 'local' || (gameMode === 'bot' && currentTurnIsBlack !== (botColor === 'black'))) {
+                                    canDrag = true;
+                                }
+                            }
+                        }
+
+                        if (canDrag) {
+                            pieceEl.draggable = true;
+                            pieceEl.addEventListener('dragstart', (e) => {
+                                draggedPiece = { r, c, piece };
+                                
+                                e.dataTransfer.setDragImage(new Image(), 0, 0);
+
+                                ghostEl.src = `pieces/${baseName}.png`;
+                                ghostEl.onerror = () => { ghostEl.src = 'pieces/pawn.png'; };
+                                if (isBlackPiece) {
+                                    ghostEl.classList.add('invert-black');
+                                } else {
+                                    ghostEl.classList.remove('invert-black');
+                                }
+                                ghostEl.style.display = 'block';
+                                ghostEl.style.left = `${e.clientX}px`;
+                                ghostEl.style.top = `${e.clientY}px`;
+
+                                showMoveIndicators(r, c);
+                            });
+                            pieceEl.addEventListener('dragend', () => {
+                                ghostEl.style.display = 'none';
+                                clearMoveIndicators();
+                            });
+                        }
+
+                        const img = document.createElement('img');
+                        img.src = `pieces/${baseName}.png`;
+                        img.onerror = () => { img.src = 'pieces/pawn.png'; };
+                        img.alt = baseName;
+                        if (isBlackPiece) img.classList.add('invert-black');
+
+                        pieceEl.appendChild(img);
+                        sq.appendChild(pieceEl);
+                    }
+
+                    boardEl.appendChild(sq);
+                }
+            }
+        }
+
+        function showMoveIndicators(r, c, targetBoard = boardState, targetBoardEl = boardEl, checkLegal = true, allowEnPassant = true, previewCapturePiece = null) {
+            const piece = targetBoard[r][c];
+            if (!piece) return;
+
+            for (let tr = 0; tr < 8; tr++) {
+                for (let tc = 0; tc < 8; tc++) {
+                    const targetPiece = targetBoard[tr][tc];
+                    const moveDetails = {};
+                    const canMove = isValidMove(piece, r, c, tr, tc, targetBoard, checkLegal, allowEnPassant, moveDetails);
+                    let canCapture = false;
+
+                    if (previewCapturePiece && !targetPiece && (tr !== r || tc !== c)) {
+                        const captureBoard = targetBoard.map(row => [...row]);
+                        captureBoard[tr][tc] = previewCapturePiece;
+                        canCapture = isValidMove(piece, r, c, tr, tc, captureBoard, checkLegal, allowEnPassant);
+                    }
+
+                    if (!canMove && !canCapture) continue;
+
+                    const sqEl = targetBoardEl.children[tr * 8 + tc];
+                    if (!sqEl) continue;
+
+                    const isEnPassant = allowEnPassant &&
+                        piece.replace('b_', '') === 'pawn' &&
+                        enPassantTarget &&
+                        enPassantTarget.r === tr &&
+                        enPassantTarget.c === tc;
+                    if ((targetPiece || isEnPassant || canCapture || moveDetails.isCapture) && !sqEl.querySelector('.capture-ring')) {
+                        const ring = document.createElement('div');
+                        ring.className = 'capture-ring';
+                        sqEl.appendChild(ring);
+                    }
+                    if (!targetPiece && canMove && !moveDetails.isCapture && !isEnPassant && !sqEl.querySelector('.move-dot')) {
+                        const dot = document.createElement('div');
+                        dot.className = 'move-dot';
+                        sqEl.appendChild(dot);
+                    }
+                }
+            }
+        }
+
+        function clearMoveIndicators() {
+            document.querySelectorAll('.move-dot, .capture-ring').forEach(el => el.remove());
+        }
+
+        function countFriendlyPieces(isBlack, board) {
+            let count = 0;
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const p = board[r][c];
+                    if (p !== '') {
+                        const pIsBlack = p.startsWith('b_');
+                        if (pIsBlack === isBlack) {
+                            count++;
+                        }
+                    }
+                }
+            }
+            return count;
+        }
+
+        function makeBotMove() {
+            if (gameOver) return;
+            const isBotBlack = (botColor === 'black');
+            const botColorName = isBotBlack ? 'black' : 'white';
+            if (foolEnabled[botColorName] && !foolUsed[botColorName] &&
+                gameMoveNumber <= 20 && botFoolPlacementMove !== null &&
+                gameMoveNumber >= botFoolPlacementMove && placeFool(true)) {
+                return;
+            }
+
+            let allLegalMoves = [];
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const p = boardState[r][c];
+                    if (p && ((isBotBlack && p.startsWith('b_')) || (!isBotBlack && !p.startsWith('b_')))) {
+                        for (let tr = 0; tr < 8; tr++) {
+                            for (let tc = 0; tc < 8; tc++) {
+                                if (isValidMove(p, r, c, tr, tc, boardState, true)) {
+                                    const targetP = boardState[tr][tc];
+                                    const isCapture = (targetP !== '');
+                                    // check if check
+                                    const sim = boardState.map(row => [...row]);
+                                    sim[tr][tc] = p;
+                                    sim[r][c] = '';
+                                    const givesCheck = isKingInCheck(!isBotBlack, sim);
+
+                                    // check if promo
+                                    const promotionRank = isBotBlack ? 7 : 0;
+                                    const isPromotionMove = Boolean(getPromotionPiece(p)) && tr === promotionRank;
+
+                                    allLegalMoves.push({ 
+                                        fromR: r, fromC: c, toR: tr, toC: tc, piece: p, isCapture, givesCheck, isPromotionMove
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (allLegalMoves.length === 0) return;
+
+            let promotionMoves = allLegalMoves.filter(m => m.isPromotionMove);
+            let checkMoves = allLegalMoves.filter(m => m.givesCheck);
+            let captures = allLegalMoves.filter(m => m.isCapture);
+
+            let chosenMove;
+            if (promotionMoves.length > 0) {
+                chosenMove = promotionMoves[Math.floor(Math.random() * promotionMoves.length)];
+            } else if (checkMoves.length > 0 && Math.random() < 0.75) {
+                chosenMove = checkMoves[Math.floor(Math.random() * checkMoves.length)];
+            } else if (captures.length > 0 && Math.random() < 0.5) {
+                chosenMove = captures[Math.floor(Math.random() * captures.length)];
+            } else {
+                chosenMove = allLegalMoves[Math.floor(Math.random() * allLegalMoves.length)];
+            }
+
+            executeMove(chosenMove.fromR, chosenMove.fromC, chosenMove.toR, chosenMove.toC, chosenMove.piece);
+        }
+
+        function parseBetzaNotation(betzaStr) {
+            let rules = [];
+            let pendingLocustSegment = null;
+            if (!betzaStr) return rules;
+            if (betzaStr === '\\') return rules;
+            if (betzaStr.startsWith('+')) betzaStr = betzaStr.slice(1);
+            if (betzaStr.endsWith('?')) betzaStr = betzaStr.slice(0, -1);
+
+            let i = 0;
+            while (i < betzaStr.length) {
+                if (betzaStr[i] === 't' && betzaStr[i + 1] === '[') {
+                    let depth = 1;
+                    let endIdx = i + 2;
+                    while (endIdx < betzaStr.length && depth > 0) {
+                        if (betzaStr[endIdx] === '[') depth++;
+                        else if (betzaStr[endIdx] === ']') depth--;
+                        endIdx++;
+                    }
+                    if (depth === 0) {
+                        const sequence = parseBetzaNotation(betzaStr.substring(i + 2, endIdx - 1))
+                            .flatMap(rule => rule.sequence || [rule]);
+                        rules.push({
+                            sequence
+                        });
+                        i = endIdx;
+                        continue;
+                    }
+                }
+
+                let currentDirs = '';
+                let hop = false;
+                let captureOnly = false;
+                let moveOnly = false;
+                while (i < betzaStr.length) {
+                    if ('fbrlvs'.includes(betzaStr[i])) {
+                        currentDirs += betzaStr[i];
+                    } else if (betzaStr[i] === 'g') {
+                        hop = true;
+                    } else if (betzaStr[i] === 'c') {
+                        captureOnly = true;
+                    } else if (betzaStr[i] === 'm') {
+                        moveOnly = true;
+                    } else {
+                        break;
+                    }
+                    i++;
+                }
+
+                if (i >= betzaStr.length) break;
+                let pieceChar = betzaStr[i];
+                i++;
+                const isRepeatedLeaper = i < betzaStr.length &&
+                    betzaStr[i].toUpperCase() === pieceChar.toUpperCase();
+                if (isRepeatedLeaper) i++;
+
+                let rangeMin = 1;
+                let rangeMax = 8;
+                let hasExplicitRange = isRepeatedLeaper;
+                const rangeSuffix = betzaStr.substring(i).match(/^\d+/);
+                if (rangeSuffix) {
+                    rangeMax = parseInt(rangeSuffix[0], 10);
+                    hasExplicitRange = true;
+                    i += rangeSuffix[0].length;
+                }
+
+                if (i < betzaStr.length && betzaStr[i] === '(') {
+                    let endIdx = betzaStr.indexOf(')', i);
+                    if (endIdx !== -1) {
+                        let constraint = betzaStr.substring(i + 1, endIdx);
+                        i = endIdx + 1;
+                        hasExplicitRange = true;
+
+                        if (constraint.includes('≥') || constraint.includes('>=')) {
+                            let val = parseInt(constraint.replace(/[^0-9]/g, ''));
+                            if (!isNaN(val)) rangeMin = val;
+                        } else if (constraint.includes('≤') || constraint.includes('<=')) {
+                            let val = parseInt(constraint.replace(/[^0-9]/g, ''));
+                            if (!isNaN(val)) rangeMax = val;
+                        } else if (constraint.includes('..') || constraint.includes('-') || constraint.includes('≤n≤')) {
+                            let parts = constraint.split(/[\.\-\≤\n]/).filter(Boolean);
+                            let v1 = parseInt(parts[0]);
+                            let v2 = parseInt(parts[parts.length - 1]);
+                            if (!isNaN(v1)) rangeMin = v1;
+                            if (!isNaN(v2)) rangeMax = v2;
+                        } else {
+                            let val = parseInt(constraint);
+                            if (!isNaN(val)) {
+                                rangeMin = val;
+                                rangeMax = val;
+                            }
+                        }
+                    }
+                }
+
+                if (i < betzaStr.length && (betzaStr[i] === 'c' || betzaStr[i] === 'm')) {
+                    if (betzaStr[i] === 'c') captureOnly = true;
+                    if (betzaStr[i] === 'm') moveOnly = true;
+                    i++;
+                }
+
+                const rule = {
+                    char: pieceChar,
+                    dirs: currentDirs,
+                    rangeMin,
+                    rangeMax,
+                    hasExplicitRange,
+                    captureOnly,
+                    moveOnly,
+                    isHop: hop,
+                    isRider: isRepeatedLeaper
+                };
+
+                if (pendingLocustSegment) {
+                    rules.push({
+                        sequence: [
+                            pendingLocustSegment,
+                            { ...rule, moveOnly: true, captureOnly: false }
+                        ]
+                    });
+                    pendingLocustSegment = null;
+                } else {
+                    rules.push(rule);
+                    if (betzaStr.startsWith('[cl]', i)) {
+                        pendingLocustSegment = { ...rule, moveOnly: false, locustCapture: true };
+                        i += 4;
+                    }
+                }
+            }
+
+            return rules;
+        }
+
+        function getVectorsForChar(char) {
+            const orthos = [[1,0], [-1,0], [0,1], [0,-1]];
+            const diags = [[1,1], [1,-1], [-1,1], [-1,-1]];
+            const knights = [[2,1],[2,-1],[1,2],[1,-2],[-2,1],[-2,-1],[-1,2],[-1,-2]];
+
+            switch (char.toUpperCase()) {
+                case 'R': return { dirs: orthos, slide: true };
+                case 'B': return { dirs: diags, slide: true };
+                case 'Q': return { dirs: [...orthos, ...diags], slide: true };
+                case 'K': return { dirs: [...orthos, ...diags], slide: false };
+                case 'W': return { dirs: orthos, slide: false };
+                case 'F': return { dirs: diags, slide: false };
+                case 'N': return { dirs: knights, slide: false };
+                case 'D': return { dirs: [[2,0],[-2,0],[0,2],[0,-2]], slide: false };
+                case 'A': return { dirs: [[2,2],[2,-2],[-2,2],[-2,-2]], slide: false };
+                case 'C': return { dirs: [[3,1],[3,-1],[-3,1],[-3,-1],[1,3],[1,-3],[-1,3],[-1,-3]], slide: false };
+                case 'Z': return { dirs: [[3,2],[3,-2],[-3,2],[-3,-2],[2,3],[2,-3],[-2,3],[-2,-3]], slide: false };
+                case 'H': return { dirs: knights, slide: true };
+                default: return { dirs: [], slide: false };
+            }
+        }
+
+        function filterDirsByModifiers(dirs, dirModifiers, isBlack) {
+            if (!dirModifiers) return dirs;
+            let forwardSign = isBlack ? 1 : -1;
+
+            return dirs.filter(([dr, dc]) => {
+                let fMatch = dirModifiers.includes('f') && Math.sign(dr) === forwardSign;
+                let bMatch = dirModifiers.includes('b') && Math.sign(dr) === -forwardSign;
+                let rMatch = dirModifiers.includes('r') && dc > 0;
+                let lMatch = dirModifiers.includes('l') && dc < 0;
+                let vMatch = dirModifiers.includes('v') && dr !== 0 && dc === 0;
+                let sMatch = dirModifiers.includes('s') && dr === 0 && dc !== 0;
+                if (dirModifiers.includes('v') && !vMatch) return false;
+                if (dirModifiers.includes('s') && !sMatch) return false;
+
+                let matches = true;
+                if (dirModifiers.includes('f') || dirModifiers.includes('b')) matches = matches && (fMatch || bMatch);
+                if (dirModifiers.includes('r') || dirModifiers.includes('l')) matches = matches && (rMatch || lMatch);
+                return matches;
+            });
+        }
+
+        function isTransitiveMoveValid(rule, fromR, fromC, toR, toC, board, isBlack, moveDetails = null) {
+            function followSegment(segmentIndex, row, col, previousDirection, pathBoard, capturedSquare) {
+                if (segmentIndex >= rule.sequence.length) return row === toR && col === toC;
+
+                const segment = rule.sequence[segmentIndex];
+                const baseVecs = getVectorsForChar(segment.char);
+                let directions = filterDirsByModifiers(baseVecs.dirs, segment.dirs, isBlack);
+                if (previousDirection) {
+                    directions = directions.filter(([dr, dc]) =>
+                        dr * previousDirection[0] + dc * previousDirection[1] > 0
+                    );
+                }
+
+                for (let [dr, dc] of directions) {
+                    const maxStep = baseVecs.slide || segment.hasExplicitRange || segment.isRider
+                        ? segment.rangeMax
+                        : 1;
+                    for (let step = 1; step <= maxStep; step++) {
+                        if (step < segment.rangeMin) continue;
+
+                        const nextR = row + dr * step;
+                        const nextC = col + dc * step;
+                        if (nextR < 0 || nextR >= 8 || nextC < 0 || nextC >= 8) break;
+
+                        let blocked = false;
+                        for (let pathStep = 1; pathStep <= step; pathStep++) {
+                            const pathR = row + dr * pathStep;
+                            const pathC = col + dc * pathStep;
+                            const pathPiece = pathBoard[pathR][pathC];
+                            if (pathPiece !== '') {
+                                const isLocustTarget = segment.locustCapture &&
+                                    segmentIndex < rule.sequence.length - 1 &&
+                                    pathStep === step &&
+                                    pathPiece.startsWith('b_') !== isBlack;
+                                const isFinalTarget = segmentIndex === rule.sequence.length - 1 &&
+                                    pathStep === step &&
+                                    nextR === toR &&
+                                    nextC === toC;
+                                if (!isLocustTarget && !isFinalTarget) {
+                                    blocked = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (blocked) break;
+
+                        if (segmentIndex === rule.sequence.length - 1) {
+                            if (nextR === toR && nextC === toC &&
+                                (!segment.captureOnly || pathBoard[nextR][nextC] !== '') &&
+                                (!segment.moveOnly || pathBoard[nextR][nextC] === '')) {
+                                if (moveDetails) {
+                                    moveDetails.isCapture = Boolean(capturedSquare) || pathBoard[nextR][nextC] !== '';
+                                    if (capturedSquare) moveDetails.capturedSquare = capturedSquare;
+                                }
+                                return true;
+                            }
+                        } else {
+                            let nextBoard = pathBoard;
+                            let nextCapturedSquare = capturedSquare;
+                            if (segment.locustCapture) {
+                                const locust = pathBoard[nextR][nextC];
+                                if (!locust || locust.startsWith('b_') === isBlack) continue;
+                                nextBoard = pathBoard.map(pathRow => [...pathRow]);
+                                nextBoard[nextR][nextC] = '';
+                                nextCapturedSquare = { r: nextR, c: nextC };
+                            } else if (pathBoard[nextR][nextC] !== '') {
+                                continue;
+                            }
+
+                            if (followSegment(segmentIndex + 1, nextR, nextC, [dr, dc], nextBoard, nextCapturedSquare)) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+
+                return false;
+            }
+
+            return rule.sequence.length > 0 && followSegment(0, fromR, fromC, null, board, null);
+        }
+
+        function isValidMove(piece, fromR, fromC, toR, toC, board, checkLegal = true, allowEnPassant = true, moveDetails = null) {
+            const moveEffects = moveDetails || {};
+            const isBlack = piece.startsWith('b_');
+            const actualType = isBlack ? piece.replace('b_', '') : piece;
+            const isFool = actualType === 'fool';
+            const type = getPieceMovementType(piece);
+            if (isFool && !type) return false;
+            const targetPiece = board[toR][toC];
+            const isTargetBlack = targetPiece ? targetPiece.startsWith('b_') : null;
+
+            if (targetPiece && ((isBlack && isTargetBlack) || (!isBlack && !isTargetBlack))) return false;
+
+            if (isRoyalPiece(targetPiece) &&
+                !hasTimeTravelAbility(piece)) {
+                const targetIsBlack = targetPiece.startsWith('b_');
+                if (countFriendlyPieces(targetIsBlack, board) > 1) {
+                    return false;
+                }
+            }
+
+            const rDiff = toR - fromR;
+            const cDiff = toC - fromC;
+            const absR = Math.abs(rDiff);
+            const absC = Math.abs(cDiff);
+            const enPassantCapture = getEnPassantCapture(
+                piece, fromR, fromC, toR, toC, board, allowEnPassant
+            );
+
+            let basicValid = false;
+
+            if (type === 'pawn') {
+                const direction = isBlack ? 1 : -1;
+                const startRow = isBlack ? 1 : 6;
+
+                if (cDiff === 0 && rDiff === direction && !targetPiece) basicValid = true;
+                else if (cDiff === 0 && fromR === startRow && rDiff === direction * 2 && !pieceHasMoved[fromR][fromC] && !targetPiece && !board[fromR + direction][fromC]) basicValid = true;
+                else if (absC === 1 && rDiff === direction && targetPiece) basicValid = true;
+                else if (enPassantCapture && absC === 1 && rDiff === direction) basicValid = true;
+            } else if (type === 'brawn') {
+                const direction = isBlack ? 1 : -1;
+                if (cDiff === 0 && rDiff === direction && !targetPiece) basicValid = true;
+                else if (absC === 1 && rDiff === direction && targetPiece) basicValid = true;
+                else if (enPassantCapture && absC === 1 && rDiff === direction) basicValid = true;
+            } else if (type === 'berolinapawn') {
+                const direction = isBlack ? 1 : -1;
+                if (absC === 1 && rDiff === direction && !targetPiece) basicValid = true;
+                else if (cDiff === 0 && rDiff === direction && targetPiece) basicValid = true;
+                else if (enPassantCapture && cDiff === 0 && rDiff === direction) basicValid = true;
+            } else if (type === 'king') {
+                if (absR <= 1 && absC <= 1) basicValid = true;
+                else if (!isFool && absC === 2 && rDiff === 0) {
+                    const row = isBlack ? 0 : 7;
+                    if (fromR === row && fromC === 4) {
+                        if (toC === 6 && canCastle(isBlack, 'kingSide', board)) basicValid = true;
+                        if (toC === 2 && canCastle(isBlack, 'queenSide', board)) basicValid = true;
+                    }
+                }
+            } else {
+                const regEntry = pieceRegistry.find(p => p.id === type);
+                if (regEntry) {
+                    const rules = parseBetzaNotation(regEntry.betza);
+                    for (let rule of rules) {
+                        if (rule.sequence) {
+                            if (isTransitiveMoveValid(rule, fromR, fromC, toR, toC, board, isBlack, moveEffects)) {
+                                basicValid = true;
+                                break;
+                            }
+                            continue;
+                        }
+
+                        if (rule.captureOnly && !targetPiece && !enPassantCapture) continue;
+                        if (rule.moveOnly && (targetPiece || enPassantCapture)) continue;
+
+                        const baseVecs = getVectorsForChar(rule.char);
+                        const filteredDirs = filterDirsByModifiers(baseVecs.dirs, rule.dirs, isBlack);
+
+                        if (rule.isHop) {
+                            for (let [dr, dc] of filteredDirs) {
+                                if (Math.sign(rDiff) === Math.sign(dr) && Math.sign(cDiff) === Math.sign(dc)) {
+                                    let stepCount = Math.abs(rDiff / dr) || Math.abs(cDiff / dc);
+                                    if (stepCount >= rule.rangeMin && stepCount <= rule.rangeMax) {
+                                        let rStep = Math.sign(dr);
+                                        let cStep = Math.sign(dc);
+                                        let currR = fromR + rStep;
+                                        let currC = fromC + cStep;
+                                        let pieceCount = 0;
+                                        let jumpedSquare = null;
+
+                                        while (currR >= 0 && currR < 8 && currC >= 0 && currC < 8 && (currR !== toR || currC !== toC)) {
+                                            if (board[currR][currC] !== '') {
+                                                pieceCount++;
+                                                jumpedSquare = { r: currR, c: currC };
+                                            }
+                                            currR += rStep;
+                                            currC += cStep;
+                                        }
+
+                                        if (pieceCount === 1 && jumpedSquare && toR === jumpedSquare.r + rStep && toC === jumpedSquare.c + cStep) {
+                                            basicValid = true;
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                        } else if (baseVecs.slide || rule.hasExplicitRange || rule.isRider) {
+                            for (let [dr, dc] of filteredDirs) {
+                                let step = 1;
+                                while (step <= rule.rangeMax) {
+                                    let tr = fromR + dr * step;
+                                    let tc = fromC + dc * step;
+                                    if (tr < 0 || tr >= 8 || tc < 0 || tc >= 8) break;
+                                    if (tr === toR && tc === toC) {
+                                        if (step >= rule.rangeMin) {
+                                            basicValid = true;
+                                        }
+                                        break;
+                                    }
+                                    if (board[tr][tc] !== '') break;
+                                    step++;
+                                }
+                                if (basicValid) break;
+                            }
+                        } else {
+                            for (let [dr, dc] of filteredDirs) {
+                                if (rDiff === dr && cDiff === dc) {
+                                    let mult = 1;
+                                    if (mult >= rule.rangeMin && mult <= rule.rangeMax) {
+                                        basicValid = true;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                        if (basicValid) break;
+                    }
+
+                }
+            }
+
+            const doubleStepDirection = isBlack ? 1 : -1;
+            const doubleStepCol = type === 'berolinapawn'
+                ? fromC + Math.sign(toC - fromC)
+                : fromC;
+            if (!basicValid && canDoubleStep(piece, fromR, toR, fromC, toC) &&
+                !targetPiece && !board[fromR + doubleStepDirection][doubleStepCol]) {
+                basicValid = true;
+            }
+
+            if (!basicValid) return false;
+            if (enPassantCapture) {
+                moveEffects.capturedSquare = enPassantCapture;
+                moveEffects.isCapture = true;
+            }
+
+            if (checkLegal) {
+                const simulatedBoard = board.map(row => [...row]);
+                simulatedBoard[toR][toC] = hasTimeTravelAbility(piece) ? targetPiece : piece;
+                simulatedBoard[fromR][fromC] = '';
+
+                if (moveEffects.capturedSquare) {
+                    simulatedBoard[moveEffects.capturedSquare.r][moveEffects.capturedSquare.c] = '';
+                }
+
+                applyDueTimeTravelers(simulatedBoard);
+                if (isKingInCheck(isBlack, simulatedBoard)) return false;
+            }
+
+            if (moveEffects.isCapture === undefined) {
+                moveEffects.isCapture = Boolean(targetPiece);
+            }
+
+            return true;
+        }
+
+        function canCastle(isBlack, side, board) {
+            const row = isBlack ? 0 : 7;
+            const rights = isBlack ? castlingRights.b : castlingRights.w;
+            if (side === 'kingSide' && !rights.kingSide) return false;
+            if (side === 'queenSide' && !rights.queenSide) return false;
+
+            if (isKingInCheck(isBlack, board)) return false;
+
+            if (side === 'kingSide') {
+                if (board[row][5] !== '' || board[row][6] !== '') return false;
+                if (isSquareAttacked(row, 5, isBlack, board) || isSquareAttacked(row, 6, isBlack, board)) return false;
+            } else {
+                if (board[row][1] !== '' || board[row][2] !== '' || board[row][3] !== '') return false;
+                if (isSquareAttacked(row, 3, isBlack, board) || isSquareAttacked(row, 2, isBlack, board)) return false;
+            }
+            return true;
+        }
+
+        function findKing(isBlack, board) {
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const piece = board[r][c];
+                    if (piece && piece.startsWith('b_') === isBlack && isRoyalPiece(piece)) {
+                        return { r, c };
+                    }
+                }
+            }
+            return null;
+        }
+
+        function isSquareAttacked(r, c, byBlackDefender, board) {
+            const attackingBlack = !byBlackDefender;
+            for (let tr = 0; tr < 8; tr++) {
+                for (let tc = 0; tc < 8; tc++) {
+                    const p = board[tr][tc];
+                    if (p && ((attackingBlack && p.startsWith('b_')) || (!attackingBlack && !p.startsWith('b_')))) {
+                        if (isValidMoveBypass(p, tr, tc, r, c, board)) return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        function isValidMoveBypass(piece, fromR, fromC, toR, toC, board) {
+            const isBlack = piece.startsWith('b_');
+            const actualType = isBlack ? piece.replace('b_', '') : piece;
+            const isFool = actualType === 'fool';
+            const type = getPieceMovementType(piece);
+            if (isFool && !type) return false;
+            const targetPiece = board[toR][toC];
+            const isTargetBlack = targetPiece ? targetPiece.startsWith('b_') : null;
+
+            if (targetPiece && ((isBlack && isTargetBlack) || (!isBlack && !isTargetBlack))) return false;
+
+            const rDiff = toR - fromR;
+            const cDiff = toC - fromC;
+            const absR = Math.abs(rDiff);
+            const absC = Math.abs(cDiff);
+
+            if (type === 'pawn' || type === 'brawn') {
+                const direction = isBlack ? 1 : -1;
+                return absC === 1 && rDiff === direction;
+            } else if (type === 'berolinapawn') {
+                const direction = isBlack ? 1 : -1;
+                return cDiff === 0 && rDiff === direction;
+            } else if (type === 'king') {
+                return absR <= 1 && absC <= 1;
+            } else {
+                const regEntry = pieceRegistry.find(p => p.id === type);
+                if (regEntry) {
+                    const rules = parseBetzaNotation(regEntry.betza);
+                    for (let rule of rules) {
+                        if (rule.sequence) {
+                            if (isTransitiveMoveValid(rule, fromR, fromC, toR, toC, board, isBlack)) return true;
+                            continue;
+                        }
+
+                        const baseVecs = getVectorsForChar(rule.char);
+                        const filteredDirs = filterDirsByModifiers(baseVecs.dirs, rule.dirs, isBlack);
+                        if (baseVecs.slide || rule.hasExplicitRange || rule.isRider) {
+                            for (let [dr, dc] of filteredDirs) {
+                                let step = 1;
+                                while (step <= rule.rangeMax) {
+                                    let tr = fromR + dr * step;
+                                    let tc = fromC + dc * step;
+                                    if (tr < 0 || tr >= 8 || tc < 0 || tc >= 8) break;
+                                    if (tr === toR && tc === toC) return true;
+                                    if (board[tr][tc] !== '') break;
+                                    step++;
+                                }
+                            }
+                        } else {
+                            for (let [dr, dc] of filteredDirs) {
+                                if (rDiff === dr && cDiff === dc) return true;
+                            }
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        function isKingInCheck(isBlack, board) {
+            const kingPos = findKing(isBlack, board);
+            if (!kingPos) return false;
+            return isSquareAttacked(kingPos.r, kingPos.c, isBlack, board);
+        }
+
+        function hasAnyLegalMoves(isBlack, board) {
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const p = board[r][c];
+                    if (p && ((isBlack && p.startsWith('b_')) || (!isBlack && !p.startsWith('b_')))) {
+                        for (let tr = 0; tr < 8; tr++) {
+                            for (let tc = 0; tc < 8; tc++) {
+                                if (isValidMove(p, r, c, tr, tc, board, true)) return true;
+                            }
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        function hasInsufficientMaterial(board) {
+            if (timeTravelers.length > 0) return false;
+            let pieces = [];
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    if (board[r][c] !== '') pieces.push(board[r][c]);
+                }
+            }
+            if (pieces.length === 2) return true;
+            if (pieces.length === 3) {
+                return pieces.includes('knight') || pieces.includes('bishop') || pieces.includes('b_knight') || pieces.includes('b_bishop');
+            }
+            return false;
+        }
+
+        function handleDrop(toR, toC) {
+            if (!draggedPiece || gameOver) return;
+
+            const { r: fromR, c: fromC, piece } = draggedPiece;
+
+            if (isValidMove(piece, fromR, fromC, toR, toC, boardState, true)) {
+                executeMove(fromR, fromC, toR, toC, piece);
+
+                if (!gameOver && gameMode === 'bot') {
+                    const currentTurnIsBlack = !isWhiteTurn;
+                    const botIsBlack = (botColor === 'black');
+                    if (currentTurnIsBlack === botIsBlack) {
+                        setTimeout(makeBotMove, 400);
+                    }
+                }
+            } else {
+                renderBoard();
+            }
+
+            draggedPiece = null;
+            clearMoveIndicators();
+        }
+
+        function placeFool(isBotMove = false) {
+            if (gameOver) return false;
+
+            const isBlack = !isWhiteTurn;
+            const color = isBlack ? 'black' : 'white';
+            if (gameMode === 'bot' && isBlack === (botColor === 'black') && !isBotMove) return false;
+            if (!foolEnabled[color] || foolUsed[color] || gameMoveNumber > 20) return false;
+
+            const origin = lastVacatedSquares[color];
+            if (!origin || boardState[origin.r][origin.c] !== '') {
+                if (!isBotMove) showToast("There is no space for the Fool!");
+                return false;
+            }
+
+            const foolPiece = isBlack ? 'b_fool' : 'fool';
+            boardState[origin.r][origin.c] = foolPiece;
+            if (isKingInCheck(isBlack, boardState)) {
+                boardState[origin.r][origin.c] = '';
+                if (!isBotMove) showToast("The Fool can't be placed while your Royal is in check!");
+                return false;
+            }
+
+            pieceHasMoved[origin.r][origin.c] = true;
+            foolUsed[color] = true;
+            enPassantTarget = null;
+            fullMoveClock += 0.5;
+            playPlaceSound();
+            completeTurn(isBlack);
+            if (!gameOver && gameMode === 'bot') {
+                const currentTurnIsBlack = !isWhiteTurn;
+                if (currentTurnIsBlack === (botColor === 'black')) {
+                    setTimeout(makeBotMove, 400);
+                }
+            }
+            return true;
+        }
+
+        function completeTurn(actorIsBlack, newTraveler = null) {
+            isWhiteTurn = !isWhiteTurn;
+            if (actorIsBlack) gameMoveNumber++;
+
+            const travelResult = advanceTimeTravelers();
+            if (travelResult.capturedPiece) fullMoveClock = 0;
+            if (newTraveler) timeTravelers.push(newTraveler);
+
+            if (gameMode === 'local') {
+                isFlipped = !isFlipped;
+                boardEl.classList.toggle('flipped', isFlipped);
+            }
+
+            if (travelResult.kingCaptured) {
+                renderBoard();
+                return;
+            }
+
+            const nextIsBlack = !isWhiteTurn;
+            const hasMoves = hasAnyLegalMoves(nextIsBlack, boardState);
+
+            if (!hasMoves) {
+                gameOver = true;
+                if (isKingInCheck(nextIsBlack, boardState)) {
+                    const checkmateMessage = gameMode === 'bot'
+                        ? (nextIsBlack === (botColor === 'black') ? "You win by checkmate!" : "Bot wins by checkmate!")
+                        : "Checkmate";
+                    updateBanner(checkmateMessage, true);
+                } else {
+                    updateBanner("Draw (Stalemate)", true);
+                }
+            } else if (fullMoveClock >= 50) {
+                gameOver = true;
+                updateBanner("Draw (50-Move Rule)", true);
+            } else if (hasInsufficientMaterial(boardState)) {
+                gameOver = true;
+                updateBanner("Draw (Insufficient Material)", true);
+            } else {
+                updateBanner(`${nextIsBlack ? "Black" : "White"}'s Turn`);
+            }
+
+            renderBoard();
+        }
+
+        function executeMove(fromR, fromC, toR, toC, piece) {
+            const isBlack = piece.startsWith('b_');
+            const type = isBlack ? piece.replace('b_', '') : piece;
+            const moveType = getPieceMovementType(piece);
+            const travelsThroughTime = hasTimeTravelAbility(piece);
+            const targetPiece = boardState[toR][toC];
+            const moveDetails = {};
+            isValidMove(piece, fromR, fromC, toR, toC, boardState, false, true, moveDetails);
+            const locustTarget = moveDetails.capturedSquare
+                ? boardState[moveDetails.capturedSquare.r][moveDetails.capturedSquare.c]
+                : '';
+
+            if (type === 'pawn' || (!travelsThroughTime && targetPiece !== '') || moveDetails.isCapture) {
+                fullMoveClock = 0;
+            } else {
+                fullMoveClock += 0.5;
+            }
+
+            if ((!travelsThroughTime && isRoyalPiece(targetPiece)) ||
+                isRoyalPiece(locustTarget)) {
+                gameOver = true;
+                playPlaceSound();
+                updateBanner(`${isBlack ? "Black" : "White"} wins by capturing the bared King!`, true);
+                renderBoard();
+                return;
+            }
+
+            const createsEnPassantTarget = canDoubleStep(piece, fromR, toR, fromC, toC);
+            lastVacatedSquares[isBlack ? 'black' : 'white'] = { r: fromR, c: fromC };
+            lastMovedPieceType[isBlack ? 'black' : 'white'] = moveType;
+
+            if (type === 'king' && Math.abs(toC - fromC) === 2) {
+                if (toC === 6) {
+                    boardState[toR][5] = boardState[toR][7];
+                    pieceHasMoved[toR][5] = true;
+                    boardState[toR][7] = '';
+                    pieceHasMoved[toR][7] = false;
+                } else if (toC === 2) {
+                    boardState[toR][3] = boardState[toR][0];
+                    pieceHasMoved[toR][3] = true;
+                    boardState[toR][0] = '';
+                    pieceHasMoved[toR][0] = false;
+                }
+            }
+
+            if (type === 'king') {
+                if (isBlack) { castlingRights.b.kingSide = false; castlingRights.b.queenSide = false; }
+                else { castlingRights.w.kingSide = false; castlingRights.w.queenSide = false; }
+            }
+            if (type === 'rook') {
+                if (!isBlack && fromR === 7 && fromC === 0) castlingRights.w.queenSide = false;
+                if (!isBlack && fromR === 7 && fromC === 7) castlingRights.w.kingSide = false;
+                if (isBlack && fromR === 0 && fromC === 0) castlingRights.b.queenSide = false;
+                if (isBlack && fromR === 0 && fromC === 7) castlingRights.b.kingSide = false;
+            }
+
+            boardState[toR][toC] = travelsThroughTime ? targetPiece : piece;
+            pieceHasMoved[toR][toC] = travelsThroughTime ? pieceHasMoved[toR][toC] : true;
+            boardState[fromR][fromC] = '';
+            pieceHasMoved[fromR][fromC] = false;
+
+            if (moveDetails.capturedSquare) {
+                boardState[moveDetails.capturedSquare.r][moveDetails.capturedSquare.c] = '';
+                pieceHasMoved[moveDetails.capturedSquare.r][moveDetails.capturedSquare.c] = false;
+            }
+
+            enPassantTarget = createsEnPassantTarget
+                ? {
+                    r: (fromR + toR) / 2,
+                    c: (fromC + toC) / 2,
+                    pieceR: toR,
+                    pieceC: toC,
+                    piece
+                }
+                : null;
+
+            const promotionRank = isBlack ? 7 : 0;
+            const promotionPiece = getPromotionPiece(piece);
+            if (toR === promotionRank && promotionPiece) {
+                if (travelsThroughTime) {
+                    piece = isBlack ? `b_${promotionPiece.id}` : promotionPiece.id;
+                } else {
+                    boardState[toR][toC] = isBlack ? `b_${promotionPiece.id}` : promotionPiece.id;
+                }
+            }
+
+            let newTraveler = null;
+            if (travelsThroughTime) {
+                newTraveler = {
+                    piece: piece,
+                    r: toR,
+                    c: toC,
+                    turnsRemaining: getTimeTravelDistance(fromR, fromC, toR, toC)
+                };
+            }
+
+            playPlaceSound();
+            completeTurn(isBlack, newTraveler);
+        }
+    </script>
+</body>
+</html>
